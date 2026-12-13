@@ -1,0 +1,40 @@
+{
+  "_doc": "Example policy for claude-guardrails-kit. Copy to ~/.claude/policy/rules.json and edit. Regexes are case-insensitive Python regexes.",
+  "secrets": {
+    "_doc": "file_regex: one capture group = the file name that counts as secret; file_allow_regex: names exempt from that. reader_regex: shell commands that read files. env_var_regex / printer_regex / env_dump_regex: stop printing secret environment variables.",
+    "file_regex": "(?:^|[\\s/\\\\'\\\"=(,])(\\.env(?:\\.[\\w.-]+)?|[\\w.-]+\\.env|[\\w.-]+\\.pem|id_rsa|id_ed25519|credentials\\.json)(?=$|[\\s'\\\"),;|&])",
+    "file_allow_regex": "\\.env\\.(example|sample|template)$",
+    "reader_regex": "(^|[\\s(|;&])(cat|type|head|tail|less|more|bat|grep|egrep|rg|sed|awk|strings|xxd|base64|Get-Content|gc|source)\\s|\\bopen\\s*\\(",
+    "env_var_regex": "[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|PASSWD|API_KEY|APIKEY|PRIVATE_KEY)[A-Z0-9_]*",
+    "printer_regex": "(^|[\\s(|;&])(echo|printf|Write-Output|Write-Host|print|console\\.log)\\b",
+    "env_dump_regex": "^\\s*(env|printenv|set|export(\\s+-p)?|(Get-ChildItem|gci|dir)\\s+env:)\\s*$"
+  },
+  "protected_files": {
+    "_doc": "path: regex on the file path (slashes normalised to /). decision: deny | ask. watch (optional): only fire when a line matching it changes. until (optional): ISO date, inclusive; the rule expires after it.",
+    "rules": [
+      {
+        "path": "[/\\\\]\\.claude[/\\\\]policy[/\\\\]rules\\.json$",
+        "decision": "deny",
+        "reason": "the policy file is edited by hand, never from a session"
+      },
+      {
+        "path": "[/\\\\]\\.claude[/\\\\]hooks[/\\\\][^/\\\\]+\\.py$",
+        "decision": "ask",
+        "reason": "change to a guard hook script"
+      },
+      {
+        "path": "[/\\\\]\\.github[/\\\\]workflows[/\\\\][^/\\\\]+\\.ya?ml$",
+        "watch": "permissions:|secrets\\.",
+        "decision": "ask",
+        "reason": "change to workflow permissions or secrets"
+      },
+      {
+        "path": "[/\\\\]migrations[/\\\\]",
+        "decision": "deny",
+        "until": "2030-01-31",
+        "reason": "migrations are frozen until the release is out"
+      }
+    ],
+    "shell_write_regex": "(>>?|\\b(tee|rm|mv|cp|truncate)\\b|sed\\s+-i|open\\([^)]*['\\\"][wa]\\+?['\\\"])"
+  }
+}
